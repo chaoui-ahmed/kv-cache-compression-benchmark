@@ -7,13 +7,13 @@
 [![kvpress](https://img.shields.io/badge/built%20on-NVIDIA%20kvpress-76b900.svg)](https://github.com/NVIDIA/kvpress)
 
 **Can you compress a document's KV cache once, reuse it across every query, and still get useful answers?**
-This repository benchmarks three KV-cache compression methods — Expected Attention, KVzip (both *query-agnostic*, so the compressed cache is reusable) and Finch (*query-dependent*) — across text and vision-language workloads, and finds **no universal winner**: the best compressor changes with the dataset, the model, and even the query type.
+Benchmarks three KV-cache compression methods across text and vision-language workloads: Expected Attention and KVzip, which are *query-agnostic* so the compressed cache can be reused, against Finch, which is *query-dependent*. The finding is that there is **no universal winner**. The best compressor changes with the dataset, the model, and even the query type.
 
 ---
 
 ## Problem statement
 
-LLM-native data systems such as Palimpzest and Lotus expose *semantic operators* (`filter`, `extract`, `map`) over collections of documents. Each operator re-sends the same document through the model, so a corpus of 1,000 emails answered with 20 queries pays for 20,000 prefills of text that never changed. The obvious fix is to prefill each document once, keep its KV cache, and reuse it. Full caches are too large to keep, which makes cache *compression* the enabling step — but compression only enables reuse if it is **query-agnostic**: a cache pruned using the query cannot be shared by the next operator. This benchmark asks what that reusability actually costs in answer quality, by sweeping the compression ratio `r` (the fraction of KV pairs **removed**) from 0.0 to 0.8 over three datasets, four models, and two query types (filter and extraction), all through NVIDIA's [kvpress](https://github.com/NVIDIA/kvpress) library.
+LLM-native data systems such as Palimpzest and Lotus expose *semantic operators* (`filter`, `extract`, `map`) over collections of documents. Each operator re-sends the same document through the model, so a corpus of 1,000 emails answered with 20 queries pays for 20,000 prefills of text that never changed. The obvious fix is to prefill each document once, keep its KV cache, and reuse it. Full caches are too large to keep, which makes cache *compression* the enabling step, but compression only enables reuse if it is **query-agnostic**: a cache pruned using the query cannot be shared by the next operator. This benchmark asks what that reusability actually costs in answer quality, by sweeping the compression ratio `r` (the fraction of KV pairs **removed**) from 0.0 to 0.8 over three datasets, four models, and two query types (filter and extraction), all through NVIDIA's [kvpress](https://github.com/NVIDIA/kvpress) library.
 
 ## Results
 
@@ -41,20 +41,20 @@ Expected Attention on the Enron benchmark, per compression ratio (Qwen2.5-0.5B-I
 | 0.6 | 0.838 | 0.215 |
 | 0.8 | 0.860 | 0.213 |
 
-Filter F1 is statistically flat from `r = 0.2` to `r = 0.8` (paired Δ = +0.0006, p = 0.96), i.e. discarding 80% of the KV cache costs essentially nothing on the yes/no filter task. Extraction degrades mildly (Δ = −0.05, p = 0.06). **Read the filter F1 with care**: precision is exactly 1.0 in all 80 filter rows, so F1 collapses to a monotone function of recall (mean recall 0.769), and the 95% CI over 10 queries is wide, [0.780, 0.940]. Two extraction queries (`query_012`, `query_017`) score 0.00 at every ratio for both methods and drag the extraction mean down. Filter and extraction metrics are **disjoint by construction** — F1/precision/recall exist only for filter queries, accuracy only for extraction queries — so there is no single scalar that summarises "system accuracy", and this README deliberately does not quote one.
+Filter F1 is statistically flat from `r = 0.2` to `r = 0.8` (paired Δ = +0.0006, p = 0.96), i.e. discarding 80% of the KV cache costs essentially nothing on the yes/no filter task. Extraction degrades mildly (Δ = −0.05, p = 0.06). **Read the filter F1 with care**: precision is exactly 1.0 in all 80 filter rows, so F1 collapses to a monotone function of recall (mean recall 0.769), and the 95% CI over 10 queries is wide, [0.780, 0.940]. Two extraction queries (`query_012`, `query_017`) score 0.00 at every ratio for both methods and drag the extraction mean down. Filter and extraction metrics are **disjoint by construction**, F1/precision/recall exist only for filter queries, accuracy only for extraction queries, so there is no single scalar that summarises "system accuracy", and this README deliberately does not quote one.
 
 ## Key findings
 
 1. **No universal winner.** The best compressor is a function of dataset × model × query type. Nothing here supports a blanket "method X dominates" claim, and results transfer poorly even between two small text models on the same corpus.
 2. **Query-agnostic wins on text; query-dependent wins on vision-language.** KVzip and Expected Attention take every text cell; Finch takes both artwork cells by a wide margin (macro F1 0.571 / 0.484 vs. the text cells' 0.035–0.279). Image tokens appear to carry far more query-specific redundancy, which the query-dependent method can exploit and the reusable ones cannot.
 3. **Filter-style operators tolerate aggressive compression; extraction does not.** Binary predicates survive `r = 0.8` with no measurable loss, while span extraction degrades steadily. A practical system should choose `r` per operator type, not globally.
-4. **Macro F1 and accuracy disagree sharply on skewed query sets.** Movie/Qwen at `r = 0.8` reaches 0.412 accuracy with 0.035 macro F1 — near-total class collapse hidden by an accuracy-only view. Report both.
+4. **Macro F1 and accuracy disagree sharply on skewed query sets.** Movie/Qwen at `r = 0.8` reaches 0.412 accuracy with 0.035 macro F1, near-total class collapse hidden by an accuracy-only view. Report both.
 5. **Compression cost is not free at inference time, even though we don't optimise for it.** On the email benchmark, KVzip averages ~4.03 s/sample vs. ~2.94 s for Expected Attention (mean paired ratio 1.37×, sd 0.06, n = 80). This is a *scoring* cost paid when the cache is built; in the intended deployment the cache is built once offline, so latency is reported for transparency rather than treated as a headline metric.
 
 ## Notebook
 
 [`notebooks/results_walkthrough.ipynb`](notebooks/results_walkthrough.ipynb) reproduces every
-number quoted above from the committed summary CSV, with outputs and figures rendered inline —
+number quoted above from the committed summary CSV, with outputs and figures rendered inline,
 readable on GitHub without cloning, and runnable on CPU in seconds (`pip install -r
 requirements-test.txt`).
 
@@ -71,8 +71,8 @@ kv-cache-compression-benchmark/
 │   ├── plot_ea_kvzip_reviews1000.py         # tables + figures from the reviews summary CSV
 │   ├── merge_ea_kvzip_email_runs.py         # dedupe/merge multiple email checkpoints
 │   └── summarize_ea_kvzip_runs.py           # legacy standalone summarizer (see Caveats)
-├── reviews_1000.csv                         # NOT COMMITTED — see Data
-├── email_dataset/                           # NOT COMMITTED — see Data
+├── reviews_1000.csv                         # not committed, see Data
+├── email_dataset/                           # not committed, see Data
 │   ├── emails_with_cpt.csv
 │   ├── query_mapping.txt
 │   └── ground_truth/query_000.csv … query_019.csv
@@ -80,7 +80,7 @@ kv-cache-compression-benchmark/
 └── email_dataset_result/                    # generated: runs + summary CSVs
 ```
 
-`plot_ea_kvzip_email.py` is both the plotter and the email metric engine — `run_ea_kvzip_email.py` imports `summarize_runs` from it, so it is a hard runtime dependency of the email runner (and pulls in matplotlib). All scripts resolve paths from `ROOT = Path(__file__).resolve().parent.parent` and insert `ROOT` on `sys.path`, so they can be launched from any working directory.
+`plot_ea_kvzip_email.py` is both the plotter and the email metric engine. `run_ea_kvzip_email.py` imports `summarize_runs` from it, so it is a hard runtime dependency of the email runner (and pulls in matplotlib). All scripts resolve paths from `ROOT = Path(__file__).resolve().parent.parent` and insert `ROOT` on `sys.path`, so they can be launched from any working directory.
 
 **Scope of the committed code:** this harness implements the **Expected Attention and KVzip** arms on the two **text** datasets. The Finch and vision-language numbers in the results table come from the same study but a different runner and are reported here for completeness, not reproduced by these scripts.
 
@@ -96,7 +96,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install torch transformers accelerate pandas scikit-learn tqdm kvpress
 ```
 
-Llama-3.2 is gated on the Hugging Face Hub — authenticate before the first run:
+Llama-3.2 is gated on the Hugging Face Hub, so authenticate before the first run:
 
 ```bash
 huggingface-cli login
@@ -106,7 +106,7 @@ huggingface-cli login
 
 Both runners take the model from `--model-id`; nothing is hardcoded. The experiment grid is fixed at `COMPRESSION_RATIOS = [0.2, 0.4, 0.6, 0.8]` with two configs, `ea_cpt_0` and `kvzip_cpt_0`.
 
-**Movie reviews — full 1,000 reviews (8,000 inferences: 1000 × 2 methods × 4 ratios):**
+**Movie reviews, full 1,000 reviews (8,000 inferences: 1000 × 2 methods × 4 ratios):**
 
 ```bash
 python scripts/run_ea_kvzip_reviews1000.py \
@@ -122,7 +122,7 @@ python scripts/run_ea_kvzip_reviews1000.py \
 
 Note that `--row-start` defaults to `100` (it exists to resume rows 101–1000); pass `--row-start 0` explicitly for a run from scratch.
 
-**Emails — all 20 queries (~16,000 inferences):**
+**Emails, all 20 queries (~16,000 inferences):**
 
 ```bash
 python scripts/run_ea_kvzip_email.py --model-id Qwen/Qwen2.5-0.5B-Instruct
@@ -198,7 +198,7 @@ Files must sit **directly** under `email_dataset/` with no extra nesting, or the
 
 ## Implementation notes
 
-- **How compression is applied.** A fresh press is constructed per generation call with `compression_ratio` as its only argument and used as a context manager around `model.generate`, so hooks are registered and removed per sample and no press state leaks between samples. Every other press hyperparameter is left at kvpress defaults; the scripts implement no per-layer budget, no head budget, and no sink/window preservation of their own — eviction is entirely kvpress's logic.
+- **How compression is applied.** A fresh press is constructed per generation call with `compression_ratio` as its only argument and used as a context manager around `model.generate`, so hooks are registered and removed per sample and no press state leaks between samples. Every other press hyperparameter is left at kvpress defaults; the scripts implement no per-layer budget, no head budget, and no sink/window preservation of their own, eviction is entirely kvpress's logic.
 - **kvpress compatibility shim.** `apply_kvpress_patch()` (in `run_ea_kvzip_reviews1000.py`, called before `from kvpress import ...` in both runners) rebinds `kvpress.utils.extract_keys_and_values`, `BasePress.forward_hook`, and `KVzipPress.forward_hook` to work with the newer transformers layered-`Cache` API (`cache.layers[i].keys/.values`) and with `QuantizedLayer`. The base hook carries a **prefill-only guard** (`if kwargs["cache_position"][-1] > q_len: return output`), so compression is applied during prefill and skipped during decode; the KVzip hook has no such guard and calls `score_kvzip` rather than `compress`.
 - **Import-time dependency.** `run_ea_kvzip_reviews1000.py` imports `QuantizedLayer` from `transformers.cache_utils` at module scope, which means a transformers build without that symbol breaks **both** runners before argparse ever runs.
 
@@ -256,5 +256,5 @@ This benchmark comes out of the semester project *"Making LLMs Faster: Reusable 
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The datasets are **not** covered by this license and remain subject to the terms of their original sources.
+MIT, see [LICENSE](LICENSE). The datasets are **not** covered by this license and remain subject to the terms of their original sources.
 ```

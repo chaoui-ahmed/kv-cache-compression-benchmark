@@ -1,8 +1,6 @@
-"""Tests for the benchmark's metric conventions and committed results.
+"""Checks the committed results and the numbers quoted in the README.
 
-These run without torch or a GPU: they check that the summary CSV is internally
-consistent and that the numbers quoted in the README are actually what the data
-says. That is the part a reader is trusting.
+Runs without torch or a GPU.
 """
 import os
 
@@ -29,7 +27,7 @@ def test_schema(df):
 
 
 def test_grid_is_complete(df):
-    """20 queries x 2 methods x 4 ratios."""
+    """20 queries x 2 methods x 4 ratios"""
     assert set(df["method"]) == {"ea", "kvzip"}
     assert sorted(df["compression_ratio"].unique()) == [0.2, 0.4, 0.6, 0.8]
     assert df["query_id"].nunique() == 20
@@ -37,10 +35,9 @@ def test_grid_is_complete(df):
 
 
 def test_filter_and_extract_metrics_are_disjoint(df):
-    """F1 exists only for filter queries, accuracy only for extraction.
+    """F1 only exists for filter queries, accuracy only for extraction.
 
-    This is why the README refuses to quote a single 'system accuracy' — there
-    is no metric spanning both halves.
+    No metric covers both, which is why the README doesn't quote one.
     """
     filt = df[df.query_type == "filter"]
     extr = df[df.query_type == "extract"]
@@ -66,7 +63,7 @@ def test_metrics_are_in_range(df):
 
 
 def test_readme_latency_ratio_holds(df):
-    """README claims a mean paired EA:KVzip latency ratio of ~1.37x."""
+    """README says ~1.37x mean paired latency ratio."""
     piv = df.pivot_table(index=["query_id", "compression_ratio"],
                          columns="method", values="latency_ms_mean")
     ratio = (piv["kvzip"] / piv["ea"]).values
@@ -75,7 +72,7 @@ def test_readme_latency_ratio_holds(df):
 
 
 def test_readme_ea_filter_f1_at_max_compression(df):
-    """README quotes EA filter mean F1 = 0.860 at r = 0.8."""
+    """README says EA filter F1 = 0.860 at r=0.8."""
     sel = df[(df.method == "ea") & (df.query_type == "filter")
              & (df.compression_ratio == 0.8)]
     assert len(sel) == 10
@@ -83,7 +80,7 @@ def test_readme_ea_filter_f1_at_max_compression(df):
 
 
 def test_readme_ea_extract_accuracy_at_max_compression(df):
-    """README quotes EA extraction mean accuracy = 0.213 at r = 0.8."""
+    """README says EA extraction accuracy = 0.213 at r=0.8."""
     sel = df[(df.method == "ea") & (df.query_type == "extract")
              & (df.compression_ratio == 0.8)]
     assert len(sel) == 10
@@ -91,7 +88,7 @@ def test_readme_ea_extract_accuracy_at_max_compression(df):
 
 
 def test_scripts_are_syntactically_valid():
-    """The benchmark scripts need a GPU to run, but must at least parse."""
+    """Scripts need a GPU to run, but should at least parse."""
     import ast
     d = os.path.join(ROOT, "scripts")
     files = [f for f in os.listdir(d) if f.endswith(".py")]
