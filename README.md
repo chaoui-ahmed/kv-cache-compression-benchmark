@@ -51,6 +51,13 @@ Filter F1 is statistically flat from `r = 0.2` to `r = 0.8` (paired Δ = +0.0006
 4. **Macro F1 and accuracy disagree sharply on skewed query sets.** Movie/Qwen at `r = 0.8` reaches 0.412 accuracy with 0.035 macro F1 — near-total class collapse hidden by an accuracy-only view. Report both.
 5. **Compression cost is not free at inference time, even though we don't optimise for it.** On the email benchmark, KVzip averages ~4.03 s/sample vs. ~2.94 s for Expected Attention (mean paired ratio 1.37×, sd 0.06, n = 80). This is a *scoring* cost paid when the cache is built; in the intended deployment the cache is built once offline, so latency is reported for transparency rather than treated as a headline metric.
 
+## Notebook
+
+[`notebooks/results_walkthrough.ipynb`](notebooks/results_walkthrough.ipynb) reproduces every
+number quoted above from the committed summary CSV, with outputs and figures rendered inline —
+readable on GitHub without cloning, and runnable on CPU in seconds (`pip install -r
+requirements-test.txt`).
+
 ## Repository structure
 
 ```

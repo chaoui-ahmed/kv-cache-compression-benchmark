@@ -1,0 +1,5 @@
+# Test-only dependencies: tests/ validates the committed results and the
+# figures quoted in the README, and needs neither torch nor a GPU.
+pandas==3.0.5
+numpy==2.5.2
+pytest==9.1.1
