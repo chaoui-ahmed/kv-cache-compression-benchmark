@@ -1,0 +1,25 @@
+Query ID to Query Name Mapping (email_dataset)
+================================================================================
+Dataset columns: filename, text, cpt
+Primary content field for all queries: {email.text}
+
+query_000: {email.text} refers to a fraudulent scheme (e.g., "Raptor")
+query_001: {email.text} contains confidential information
+query_002: {email.text} is written in a formal tone
+query_003: {email.text} discusses financial matters
+query_004: {email.text} is addressed to multiple recipients
+query_005: {email.text} includes an attachment
+query_006: {email.text} was sent during business hours
+query_007: {email.text} contains a greeting
+query_008: {email.text} discusses legal issues
+query_009: {email.text} references a meeting or event
+query_010: Extract the [sender] from {email.text}
+query_011: Extract the first [recipient] from {email.text}
+query_012: Extract the [date] from {email.text}
+query_013: Extract the [subject] from {email.text}
+query_014: Classify [urgency_level] from {email.text} (categories: high, medium, low)
+query_015: Classify [sentiment] from {email.text} (categories: positive, negative, neutral, apologetic)
+query_016: Classify [topic] from {email.text} (categories: finance, business/finance, legal, personal, other)
+query_017: Extract the [number_of_attachments] from {email.text}
+query_018: Classify whether {email.text} contains a [request_for_action] (true/false)
+query_019: Classify [confidentiality_level] from {email.text} (categories: public, internal, confidential, non-privileged)

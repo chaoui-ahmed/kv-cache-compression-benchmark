@@ -1,0 +1,33 @@
+# Datasets (not redistributed — see README "Data")
+email_dataset/
+reviews_1000.csv
+*.tar
+*.tar.gz
+*.zip
+
+# Benchmark outputs (checkpoints are large and machine-specific)
+email_dataset_result/
+reviews_ea_kvzip_output/
+*_runs.csv
+_checkpoint.csv
+
+# Model / HF cache
+.cache/
+*.pth
+*.safetensors
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.local
