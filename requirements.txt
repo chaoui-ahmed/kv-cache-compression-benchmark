@@ -1,3 +1,4 @@
+# Requires Python >= 3.12 (numpy/scipy/jax pins).
 # Runtime dependencies for the benchmark scripts (GPU required).
 # Versions are the latest resolved at the time of writing; the original runs
 # predate this pinning, so treat these as a known-good starting point rather

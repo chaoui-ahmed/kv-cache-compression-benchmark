@@ -1,3 +1,4 @@
+# Requires Python >= 3.12 (numpy/scipy/jax pins).
 # Test-only dependencies: tests/ validates the committed results and the
 # figures quoted in the README, and needs neither torch nor a GPU.
 pandas==3.0.5
